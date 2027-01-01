@@ -14,6 +14,7 @@
 import { register } from 'node:module';
 import { readFileSync, writeFileSync, readdirSync, statSync } from 'node:fs';
 import { join, extname, basename } from 'node:path';
+import { offerStar } from './star-prompt.mjs';
 
 // src/ is TypeScript with extensionless relative imports (tsconfig "Bundler"
 // resolution). The hook lets plain `node` resolve them without a build step,
@@ -154,6 +155,7 @@ switch (cmd) {
     } else {
       process.stdout.write(result.code);
     }
+    await offerStar();
     break;
   }
 
@@ -203,6 +205,7 @@ switch (cmd) {
       writeFileSync(vizOut, JSON.stringify(viz, null, 1));
       console.error(`wrote ${vizOut}`);
     }
+    await offerStar();
     break;
   }
 
@@ -238,10 +241,14 @@ switch (cmd) {
       const kinds = Object.entries(byKind).map(([k, n]) => `${k} ${n}`).join(', ');
       console.log(`${warned} of the compiled scripts carry warnings (${kinds}); run \`resin run\` on one to read them, or pass --strict to refuse them`);
     }
-    process.exit(failures.length ? 1 : 0);
+    if (failures.length) process.exit(1);
+    await offerStar();
+    process.exit(0);
   }
 
   default:
     console.error(USAGE);
-    process.exit(cmd ? 1 : 0);
+    if (cmd) process.exit(1);
+    await offerStar(); // a bare `resin` is what people type right after installing
+    process.exit(0);
 }

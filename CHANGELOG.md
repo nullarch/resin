@@ -12,6 +12,13 @@ or the Pine manual) and lists what moved.
 
 ## [Unreleased]
 
+### Added
+
+- The CLI asks once, after the first command that succeeds in a terminal, whether to star the repository
+  through the user's own `gh` login. Enter or `y` does it; `n`, Ctrl-C and 30 seconds without an answer
+  mean no. It does not ask in CI, under a coding agent, when input or output is not a terminal, without `gh`, or
+  with `RESIN_NO_STAR_PROMPT=1`. Stdout and exit codes are unchanged.
+
 ## [0.4.0] - 2026-11-18
 
 Two bodies of work, merged: a verification pass over the converter, and fixes measured against the

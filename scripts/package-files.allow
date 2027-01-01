@@ -20,6 +20,7 @@ CHANGELOG.md
 
 # the CLI and the plain-Node loader hook (`node --import @nullarch/resin/register`)
 bin/resin.mjs
+bin/star-prompt.mjs
 register.mjs
 scripts/ts-esm-loader-hook.mjs
 
