@@ -25,9 +25,10 @@ last change to it.
    (do not reimplement the hash) and writes `release-evidence.json` at the repository root.
 4. Commit `release-evidence.json` alone. It is excluded from the hash, so this commit does not
    invalidate it. Any other change from here on does: the gate fails and the harness has to run again.
-5. Tag `vX.Y.Z` and push the tag. `release.yml` verifies (tests, typecheck, version consistency,
-   package smoke, tag = version, evidence). It does not publish.
-6. The owner publishes to npm by hand, with 2FA, and checks the published package
+5. Tag `vX.Y.Z` and push the tag. **This publishes.** `release.yml` verifies (tests, typecheck, version
+   consistency, package smoke, tag = version, evidence), publishes to npm when all of it passed, and
+   waits until a new user can install the version.
+6. Optionally, check the published files against this checkout
    (`node scripts/package-smoke.mjs --install @nullarch/resin@X.Y.Z`).
 
 Locally, before step 3 or 5: `node scripts/verify-evidence.mjs` (verify), `--print-hash`, `--init`

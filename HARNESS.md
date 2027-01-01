@@ -103,16 +103,10 @@ about 26 minutes at `--jobs 4`: nightly or before a release, not per push.
 |---|---|---|
 | per change | push / PR (`.github/workflows/ci.yml`) | `npm test` on Node 22.18 and 24 (ubuntu) and 24 (macOS), typecheck, the README quick start, `resin check oracle/cases`, a clean-tree check after the tests, and `package-smoke` (pack, allowlist, install the tarball, run the CLI and the library from it) on both Node versions |
 | nightly | schedule (`nightly.yml`) | `RESIN_PROP_RUNS=20` over `tests/property` and `tests/robustness`, `scripts/mutate.mjs`, the corpus manifest check when a `CORPUS_DIR` is configured, a drift check of npm against the repo |
-| release | tag `v*` (`release.yml`) | everything above on the tagged tree, version consistency, tarball install, `verify-evidence`. **Does not publish.** |
+| release | tag `v*` (`release.yml`) | everything above on the tagged tree, version consistency, tarball install, `verify-evidence`. **Publishes to npm when all of it passed**, through npm's trusted publishing (no token, no 2FA prompt), then installs what the registry serves. |
 
 ## Decisions left to the owner
 
-- **Publishing.** `release.yml` only verifies; a version reaches npm when the owner publishes it by hand, and
-  the nightly drift job is red from the tag until then (0.3.0 and 0.4.0 were tagged and never published). A
-  `prepublishOnly` guard
-  (`node scripts/package-smoke.mjs && node scripts/verify-evidence.mjs`) would make `npm publish` refuse
-  until the package and the evidence are in order; it was **not** added because it changes the publish
-  flow and blocks it until `release-evidence.json` exists.
 - **Evidence.** Who produces `release-evidence.json` (the harness that measures resin against the
   TradingView exports) and when: it must run last, because it certifies a hash of every tracked file.
 - **Defaults.** `strict` is off and the limits are generous (10,000,000 steps per bar, 10,000,000

@@ -113,7 +113,7 @@ jobs:
           latest="$(npm view "${name}" dist-tags.latest)"
           echo "tag v${version} exists; registry has ${published:-nothing at ${version}}, latest is ${latest}"
           if [ "${published}" != "${version}" ]; then
-            echo "::error::v${version} is tagged but ${name}@${version} is not on the npm registry (publish is a manual step of the owner)"
+            echo "::error::v${version} is tagged but ${name}@${version} is not on the npm registry (see the Release run of that tag)"
             exit 1
           fi
           if [ "${latest}" != "${version}" ]; then

@@ -1,12 +1,14 @@
-# Release verification. VERIFY ONLY: this workflow does not publish anything.
+# Release: pushing a tag v<version> verifies the tagged commit and, only if every check passed,
+# publishes @nullarch/resin to npm.
 #
-# It does not publish to npm, create a GitHub release, or push; it has a read-only token
-# (permissions: contents: read) and no npm credential exists in it. Publishing @nullarch/resin is a
-# manual step of the owner, run from a terminal with npm 2FA, on purpose: a version can be
-# published exactly once and never taken back, and the 2FA prompt is the human checkpoint. What
-# this workflow does is make sure that, by the time the owner gets there, the tagged commit has
-# been checked from a clean checkout on the oldest and the newest supported Node:
+# No npm credential exists here. npm trusts this file, in this repository, by name ("trusted
+# publisher", https://docs.npmjs.com/trusted-publishers): the publish job trades GitHub's identity
+# token for one that lives a few minutes. Two consequences:
+#   - renaming this file breaks publishing until the package's trusted publisher is changed on npm;
+#   - whoever can push a v* tag here can publish, and a version can never be published twice or taken
+#     back. The tag is the decision to release.
 #
+# "verify" checks, from a clean checkout on the oldest and the newest supported Node:
 #   - the tag is v<package.json version> (the repo/tag/registry drift the audit found)
 #   - npm test, npm run typecheck, and the version-consistency test (package.json, VERSION,
 #     CHANGELOG, READMEs)
@@ -15,13 +17,14 @@
 #     conformance with TradingView (see docs/EVIDENCE.md), with no regression against the previous
 #     release's evidence when there is one
 #
-# After publishing, the owner checks the registry's copy with
-#   node scripts/package-smoke.mjs --install @nullarch/resin@<version>
-name: Release verification
+# Run by hand (workflow_dispatch) it publishes nothing: it runs the checks that need no tag, and then
+# only asks npm whether it still trusts this workflow.
+name: Release
 
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -54,6 +57,7 @@ jobs:
       - run: npm ci
 
       - name: The tag is v<package.json version>
+        if: github.event_name == 'push'
         run: |
           version="$(node -p "require('./package.json').version")"
           if [ "${GITHUB_REF_NAME}" != "v${version}" ]; then
@@ -80,6 +84,7 @@ jobs:
           fi
 
       - name: Release evidence (release-evidence.json certifies this tree)
+        if: github.event_name == 'push'
         run: |
           prev_tag="$(git describe --tags --abbrev=0 --match 'v*' "${GITHUB_REF_NAME}^" 2>/dev/null || true)"
           args=()
@@ -91,3 +96,54 @@ jobs:
             echo "no evidence in the previous release (${prev_tag:-no previous tag}); skipping the regression check"
           fi
           node scripts/verify-evidence.mjs "${args[@]}"
+
+  publish:
+    name: publish to npm
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      id-token: write # the identity npm checks; no other job has it
+    steps:
+      - uses: actions/checkout@v4
+
+      # No registry-url: it would write a placeholder token, and the next step could not tell that
+      # from a real one. Nothing is installed in this job: the package has no dependencies.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      # A dry run goes through the same token exchange as a publish and stops before the upload.
+      # --force only skips "this version is already published", which is normal in a manual run.
+      - name: npm trusts this workflow
+        run: |
+          set -o pipefail
+          npm publish --dry-run --force --ignore-scripts 2>&1 | tee "${RUNNER_TEMP}/dry-run.log"
+          if grep -q 'requires you to be logged in' "${RUNNER_TEMP}/dry-run.log"; then
+            echo "::error::npm did not accept this workflow: check the package's trusted publisher (nullarch/resin, release.yml, npm publish allowed)"
+            exit 1
+          fi
+
+      - name: Publish
+        if: github.event_name == 'push'
+        run: npm publish --access public --ignore-scripts
+
+      # npm answers "published" minutes before the version can be downloaded (7 minutes for 0.4.1).
+      # The fresh cache matters: npm would otherwise install the copy this job just packed.
+      - name: A new user can install it
+        if: github.event_name == 'push'
+        run: |
+          spec="$(node -p "const p = require('./package.json'); p.name + '@' + p.version")"
+          cd "$(mktemp -d)"
+          npm init -y > /dev/null
+          for _ in $(seq 60); do
+            if npm install "${spec}" --no-audit --no-fund --cache "$(mktemp -d)" > install.log 2>&1; then
+              node_modules/.bin/resin run "${GITHUB_WORKSPACE}/examples/rsi-cross.pine" --bars 300
+              exit 0
+            fi
+            sleep 20
+          done
+          cat install.log
+          echo "::error::${spec} was published but cannot be installed after 20 minutes"
+          exit 1

@@ -10,7 +10,7 @@
 //   --workdir DIR   create the temp directory inside DIR (default: os.tmpdir())
 //   --keep          leave the temp directory in place and print its path
 //   --list          print the packed file list (to regenerate scripts/package-files.allow) and exit
-//   --install SPEC  AFTER a manual publish: run everything below against what the registry serves
+//   --install SPEC  AFTER a publish: run everything below against what the registry serves
 //                   (`--install @nullarch/resin@0.3.0`, or `@latest`) instead of the local tarball.
 //                   The one step that needs the network; the installed files must also be
 //                   byte-identical to the local pack of this checkout, so "published" provably means
