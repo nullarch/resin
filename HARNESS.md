@@ -107,9 +107,9 @@ about 26 minutes at `--jobs 4`: nightly or before a release, not per push.
 
 ## Decisions left to the owner
 
-- **Publishing.** npm `latest` is 0.2.2 while the repository and the `v0.3.0` tag are 0.3.0, so the README's
-  `npm install` gets code that behaves differently from this CHANGELOG. `release.yml` only verifies; the
-  nightly drift job stays red until 0.3.0 is published by hand. A `prepublishOnly` guard
+- **Publishing.** `release.yml` only verifies; a version reaches npm when the owner publishes it by hand, and
+  the nightly drift job is red from the tag until then (0.3.0 and 0.4.0 were tagged and never published). A
+  `prepublishOnly` guard
   (`node scripts/package-smoke.mjs && node scripts/verify-evidence.mjs`) would make `npm publish` refuse
   until the package and the evidence are in order; it was **not** added because it changes the publish
   flow and blocks it until `release-evidence.json` exists.
