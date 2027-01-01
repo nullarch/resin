@@ -1,12 +1,12 @@
 {
- "resinContentHash": "ae1bfc9fe694451253dcc0943fa4092ae15a9d0adc030cd80577be7e4bbf9807",
- "resinCommit": "c7ed785ea4fdbdb4a12bb2ef39189fee9304102d",
+ "resinContentHash": "70d7261f9cf7bdaf389a611d8068dbb48828f099f703f43d7dae1e18ceecf32a",
+ "resinCommit": "080a533454cbc458fc5c364efea411391160cdba",
  "harness": {
   "repo": "nullarch/resin-harness",
-  "commit": "95c6e99eacc932a72c9741c9e638b0e689076285"
+  "commit": "2c169d3181eaa28bc6d9a0ffb794f8c29ead56bb"
  },
  "oraclePin": "d69f5ef4583cb5320daa87cabb75d707ef4f06c1",
- "generatedAt": "2026-11-18T04:47:25.878Z",
+ "generatedAt": "2027-01-01T10:22:38.954Z",
  "tvStrategy": {
   "matched": 19,
   "total": 19
